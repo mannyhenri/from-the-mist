@@ -118,9 +118,62 @@
   footer{padding:clamp(28px,5vw,44px) 6vw;text-align:center;background:var(--ink);
     border-top:1px solid rgba(236,231,221,.08)}
   .copyright{font-family:'Special Elite',monospace;font-size:.72rem;color:#5c584f;letter-spacing:.08em}
+  /* ---------- VOLUMETRIC MIST (3D) ----------
+     An overlay, not a backdrop. .p-end / footer / .blurb paint opaque
+     backgrounds, so mist sitting *behind* content would simply vanish there.
+
+     Four planes at different translateZ share one perspective. Each is scaled
+     by (P+d)/P so depth changes parallax rather than apparent size. On scroll
+     the near planes travel further than the far ones — that difference IS the
+     volume. Travel is a bounded distance driven by normalised scroll progress
+     (0..1), not raw scrollY: the prologue is ~12,000px tall and a raw factor
+     would fling the near plane clean out of the viewport before halfway. */
+  .mist3d{position:fixed;inset:0;z-index:6;pointer-events:none;
+    perspective:1000px;overflow:hidden;mix-blend-mode:screen;
+    --p:0;            /* scroll progress 0..1, written by JS */
+    --mist:1}         /* master dial: 0 = off, 1 = default, 2 = twice as thick */
+  .m-plane{position:absolute;inset:-50% -45%;
+    transform:translateY(calc(var(--p) * var(--travel) * -1)) translateZ(var(--z)) scale(var(--s))}
+  .m-plane > i{position:absolute;inset:0;display:block}
+
+  /* far -> near. The nearest plane is the faintest, so it never fogs the text
+     the reader is actually trying to read. */
+  .m-plane.p1{--z:-900px;--s:1.90;--travel:40px; opacity:calc(var(--mist) * .10)}
+  .m-plane.p2{--z:-600px;--s:1.60;--travel:80px; opacity:calc(var(--mist) * .085)}
+  .m-plane.p3{--z:-300px;--s:1.30;--travel:130px;opacity:calc(var(--mist) * .065)}
+  .m-plane.p4{--z:-80px; --s:1.08;--travel:180px;opacity:calc(var(--mist) * .04)}
+
+  .m-plane.p1 > i{animation:mdrift-a 104s ease-in-out infinite alternate;
+    background:radial-gradient(ellipse 56% 34% at 22% 64%, rgba(165,171,177,.55), transparent 62%),
+               radial-gradient(ellipse 46% 28% at 78% 34%, rgba(132,139,146,.45), transparent 64%)}
+  .m-plane.p2 > i{animation:mdrift-b 78s ease-in-out infinite alternate;
+    background:radial-gradient(ellipse 50% 30% at 64% 72%, rgba(158,164,170,.5), transparent 63%),
+               radial-gradient(ellipse 42% 26% at 30% 26%, rgba(126,133,140,.4), transparent 65%)}
+  .m-plane.p3 > i{animation:mdrift-a 56s ease-in-out infinite alternate-reverse;
+    background:radial-gradient(ellipse 44% 26% at 40% 84%, rgba(170,176,182,.5), transparent 64%),
+               radial-gradient(ellipse 38% 22% at 84% 56%, rgba(120,127,134,.36), transparent 66%)}
+  /* nearest: hugs the floor of the viewport, the way real ground mist does */
+  .m-plane.p4 > i{animation:mdrift-b 40s ease-in-out infinite alternate;
+    background:radial-gradient(ellipse 70% 20% at 50% 96%, rgba(178,184,190,.6), transparent 66%)}
+
+  @keyframes mdrift-a{from{transform:translateX(-4%)}to{transform:translateX(4%)}}
+  @keyframes mdrift-b{from{transform:translateX(3.5%)}to{transform:translateX(-4.5%)}}
+
+  @media (prefers-reduced-motion:reduce){
+    .m-plane > i{animation:none}
+    .m-plane{transform:translateZ(var(--z)) scale(var(--s))}
+  }
 </style>
 </head>
 <body>
+
+  <!-- Volumetric mist: fixed overlay, purely decorative, never interactive. -->
+  <div class="mist3d" aria-hidden="true">
+    <div class="m-plane p1"><i></i></div>
+    <div class="m-plane p2"><i></i></div>
+    <div class="m-plane p3"><i></i></div>
+    <div class="m-plane p4"><i></i></div>
+  </div>
 
   <div class="page-mist pm1"></div>
   <div class="page-mist pm2"></div>
@@ -232,5 +285,28 @@
     <p class="copyright">&copy; 2026 Manny Henri &middot; From the Mist</p>
   </footer>
 
+
+<script>
+  /* ---------- Volumetric mist: depth parallax on scroll ----------
+     No rAF throttle: the browser already coalesces scroll events to one per
+     frame, the work here is a single custom-property write, and rAF adds a
+     failure mode (throttled frames leave --p stale) for no gain. */
+  (function(){
+    var mist = document.querySelector('.mist3d');
+    if (!mist) return;
+    if (window.matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    var last = -1;
+    function update(){
+      var max = document.documentElement.scrollHeight - window.innerHeight;
+      var p = max > 0 ? window.scrollY / max : 0;
+      if (Math.abs(p - last) < 0.0005) return;   // skip no-op style recalcs
+      last = p;
+      mist.style.setProperty('--p', p.toFixed(4));
+    }
+    window.addEventListener('scroll', update, {passive:true});
+    window.addEventListener('resize', update, {passive:true});
+    update();
+  })();
+</script>
 </body>
 </html>

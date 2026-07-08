@@ -70,6 +70,123 @@
   .cover{flex:0 0 auto}
   .cover img{width:min(440px,82vw);height:auto;border-radius:4px;
     box-shadow:0 18px 60px rgba(0,0,0,.75), 0 0 0 1px rgba(255,255,255,.05);}
+
+  /* ---------- 3D BOOK ----------
+     Geometry is driven by three vars. Spine depth is derived from real print
+     maths: a 320pp novel on cream stock = 320 x 0.0025in = 0.80in spine, and
+     0.80 / 6.00in trim = 0.1333. So --bd is 13.33% of --bw. Change --pages and
+     the spine thickens exactly as the printed book would. */
+  .book3d{--pages:320;--bw:min(340px,72vw);--bh:calc(var(--bw) * 1.5);
+    --bd:calc(var(--bw) * 0.1333);
+    --ry:26deg;--rx:5deg;
+    flex:0 0 auto;perspective:2400px;perspective-origin:50% 45%;
+    width:var(--bw);height:var(--bh);position:relative;
+    touch-action:pan-y;cursor:grab;user-select:none}
+  .book3d:active{cursor:grabbing}
+  /* Keyboard users still need a focus ring; on mouse it read as a distracting
+     red bar. :focus-visible already excludes mouse focus — the .dragging rule
+     also kills it if a drag starts while the element holds keyboard focus. */
+  .book3d:focus{outline:none}
+  .book3d:focus-visible{outline:2px solid var(--blood);outline-offset:18px;border-radius:6px}
+  .book3d.dragging:focus-visible{outline:none}
+
+  /* No CSS transition: a single rAF loop eases every angle change (hover,
+     drag, flip, idle). Two smoothing systems stacked would fight each other. */
+  .book{position:relative;width:100%;height:100%;transform-style:preserve-3d;
+    transform:rotateX(var(--rx)) rotateY(var(--ry));will-change:transform}
+
+  .face{position:absolute;top:50%;left:50%;backface-visibility:hidden;overflow:hidden}
+  .face.front,.face.back{width:var(--bw);height:var(--bh)}
+  .face.spine,.face.edge{width:var(--bd);height:var(--bh)}
+  .face.top,.face.bottom{width:var(--bw);height:var(--bd)}
+
+  .face.front {transform:translate(-50%,-50%) translateZ(calc(var(--bd) / 2))}
+  .face.back  {transform:translate(-50%,-50%) rotateY(180deg) translateZ(calc(var(--bd) / 2))}
+  .face.spine {transform:translate(-50%,-50%) rotateY(-90deg) translateZ(calc(var(--bw) / 2))}
+  .face.edge  {transform:translate(-50%,-50%) rotateY(90deg)  translateZ(calc(var(--bw) / 2))}
+  .face.top   {transform:translate(-50%,-50%) rotateX(90deg)  translateZ(calc(var(--bh) / 2))}
+  .face.bottom{transform:translate(-50%,-50%) rotateX(-90deg) translateZ(calc(var(--bh) / 2))}
+
+  .face.front img{display:block;width:100%;height:100%;object-fit:cover}
+  /* Images are natively draggable: grabbing the cover would start an HTML5 drag
+     and slide a ghost of the artwork instead of spinning the book. user-select
+     on the parent does not cover this — image drag is a separate mechanism.
+     pointer-events:none also keeps the <img> from swallowing the pointer. */
+  .book img{-webkit-user-drag:none;user-drag:none;pointer-events:none}
+  /* the hinge shadow where the cover meets the spine */
+  .face.front::after,.face.back::after{content:"";position:absolute;top:0;bottom:0;width:14%;
+    pointer-events:none}
+  .face.front::after{left:0;background:linear-gradient(90deg,rgba(0,0,0,.55),transparent)}
+  .face.back::after {right:0;background:linear-gradient(270deg,rgba(0,0,0,.55),transparent)}
+
+  /* fore-edge: a stack of paper */
+  .face.edge,.face.top,.face.bottom{
+    background:repeating-linear-gradient(to right,#cfc9bb 0 1px,#efe9dc 1px 2.5px);}
+  .face.top,.face.bottom{background:repeating-linear-gradient(to bottom,#cfc9bb 0 1px,#efe9dc 1px 2.5px)}
+  .face.edge{box-shadow:inset 6px 0 14px rgba(0,0,0,.35)}
+
+  /* spine */
+  .face.spine{background:linear-gradient(90deg,#1b0e10,#2a1114 45%,#160c0e);
+    display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+    padding:1.1rem .2rem;box-shadow:inset -8px 0 18px rgba(0,0,0,.55)}
+  .spine-title{writing-mode:vertical-rl;font-family:'Baskara','Oswald',sans-serif;
+    text-transform:uppercase;color:var(--cream);letter-spacing:.04em;
+    font-size:calc(var(--bd) * .42);line-height:1;text-shadow:0 0 10px rgba(193,22,32,.5)}
+  .spine-author{writing-mode:vertical-rl;font-family:'Special Elite',monospace;
+    color:var(--muted);font-size:calc(var(--bd) * .2);letter-spacing:.18em;text-transform:uppercase}
+  .spine-seal{width:calc(var(--bd) * .55);height:auto;opacity:.75;
+    filter:grayscale(1) sepia(.3) brightness(.85)}
+
+  /* back cover — DRAFT, composed from site assets */
+  .face.back{background:radial-gradient(ellipse 90% 60% at 50% 12%, #1d0d10 0%, #120a0c 45%, var(--ink) 85%);
+    display:flex;flex-direction:column;padding:8% 9% 6%;text-align:center;
+    box-shadow:inset 0 0 80px rgba(0,0,0,.6)}
+  .bc-kicker{font-family:'Special Elite',monospace;font-size:calc(var(--bw) * .026);
+    letter-spacing:.22em;color:var(--blood);text-transform:uppercase;margin-bottom:6%}
+  .bc-quote{font-family:'Cormorant Garamond',serif;font-style:italic;
+    font-size:calc(var(--bw) * .052);color:var(--cream);line-height:1.25;margin-bottom:5%}
+  .bc-body{font-family:'Cormorant Garamond',serif;font-size:calc(var(--bw) * .034);
+    color:var(--muted);line-height:1.5;text-align:left;margin-bottom:auto}
+  .bc-body p{margin-bottom:.7em}
+  .bc-seal{width:22%;margin:5% auto;opacity:.28;
+    filter:grayscale(1) brightness(1.6)}
+  .bc-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:6%;margin-top:4%}
+  .bc-pub{font-family:'Special Elite',monospace;font-size:calc(var(--bw) * .022);
+    color:#6f6a61;letter-spacing:.1em;text-align:left;line-height:1.6}
+  /* barcode placeholder — real EAN box is 1.75in x 1in */
+  .bc-barcode{width:34%;aspect-ratio:1.75 / 1;background:#fff;border-radius:1px;
+    padding:8% 6% 4%;display:flex;flex-direction:column;justify-content:flex-end}
+  .bc-bars{flex:1;background:repeating-linear-gradient(90deg,
+      #000 0 1.5px,#fff 1.5px 3px,#000 3px 4px,#fff 4px 6.5px)}
+  .bc-isbn{font-family:monospace;font-size:calc(var(--bw) * .017);color:#000;margin-top:6%}
+
+  .book-hint{position:absolute;left:50%;transform:translateX(-50%);bottom:-2.6rem;
+    font-family:'Special Elite',monospace;font-size:.62rem;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--muted);opacity:.55;white-space:nowrap;
+    transition:opacity .4s}
+  .book3d.touched .book-hint{opacity:0}
+
+  /* Cast a real shadow on the ground rather than a box-shadow on a rotating face */
+  .book-shadow{position:absolute;left:50%;bottom:-5%;transform:translateX(-50%);
+    width:86%;height:5%;border-radius:50%;background:rgba(0,0,0,.72);
+    filter:blur(16px);z-index:-1;pointer-events:none}
+
+  /* No 3D / reduced motion: fall back to the flat cover, which is why the
+     <img> stays in the markup rather than being painted with CSS. */
+  .book-flat{display:none}
+  @media (prefers-reduced-motion:reduce){
+    .book3d{perspective:none;cursor:default}
+    .book{transform:none;transition:none}
+    .face:not(.front){display:none}
+    .face.front{transform:translate(-50%,-50%)}
+    .book-hint{display:none}
+  }
+  @supports not (transform-style:preserve-3d){
+    .book3d{height:auto}
+    .book,.book-hint,.book-shadow{display:none}
+    .book-flat{display:block;width:100%;height:auto;border-radius:4px;
+      box-shadow:0 18px 60px rgba(0,0,0,.75)}
+  }
   .hero-text{flex:1 1 340px;max-width:460px;min-width:280px}
 
   .kicker{font-family:'Special Elite',monospace;letter-spacing:.28em;font-size:.72rem;
@@ -141,9 +258,62 @@
     .hook{margin-left:auto;margin-right:auto}
     .signup{justify-content:center}
   }
+  /* ---------- VOLUMETRIC MIST (3D) ----------
+     An overlay, not a backdrop. .p-end / footer / .blurb paint opaque
+     backgrounds, so mist sitting *behind* content would simply vanish there.
+
+     Four planes at different translateZ share one perspective. Each is scaled
+     by (P+d)/P so depth changes parallax rather than apparent size. On scroll
+     the near planes travel further than the far ones — that difference IS the
+     volume. Travel is a bounded distance driven by normalised scroll progress
+     (0..1), not raw scrollY: the prologue is ~12,000px tall and a raw factor
+     would fling the near plane clean out of the viewport before halfway. */
+  .mist3d{position:fixed;inset:0;z-index:6;pointer-events:none;
+    perspective:1000px;overflow:hidden;mix-blend-mode:screen;
+    --p:0;            /* scroll progress 0..1, written by JS */
+    --mist:1}         /* master dial: 0 = off, 1 = default, 2 = twice as thick */
+  .m-plane{position:absolute;inset:-50% -45%;
+    transform:translateY(calc(var(--p) * var(--travel) * -1)) translateZ(var(--z)) scale(var(--s))}
+  .m-plane > i{position:absolute;inset:0;display:block}
+
+  /* far -> near. The nearest plane is the faintest, so it never fogs the text
+     the reader is actually trying to read. */
+  .m-plane.p1{--z:-900px;--s:1.90;--travel:40px; opacity:calc(var(--mist) * .10)}
+  .m-plane.p2{--z:-600px;--s:1.60;--travel:80px; opacity:calc(var(--mist) * .085)}
+  .m-plane.p3{--z:-300px;--s:1.30;--travel:130px;opacity:calc(var(--mist) * .065)}
+  .m-plane.p4{--z:-80px; --s:1.08;--travel:180px;opacity:calc(var(--mist) * .04)}
+
+  .m-plane.p1 > i{animation:mdrift-a 104s ease-in-out infinite alternate;
+    background:radial-gradient(ellipse 56% 34% at 22% 64%, rgba(165,171,177,.55), transparent 62%),
+               radial-gradient(ellipse 46% 28% at 78% 34%, rgba(132,139,146,.45), transparent 64%)}
+  .m-plane.p2 > i{animation:mdrift-b 78s ease-in-out infinite alternate;
+    background:radial-gradient(ellipse 50% 30% at 64% 72%, rgba(158,164,170,.5), transparent 63%),
+               radial-gradient(ellipse 42% 26% at 30% 26%, rgba(126,133,140,.4), transparent 65%)}
+  .m-plane.p3 > i{animation:mdrift-a 56s ease-in-out infinite alternate-reverse;
+    background:radial-gradient(ellipse 44% 26% at 40% 84%, rgba(170,176,182,.5), transparent 64%),
+               radial-gradient(ellipse 38% 22% at 84% 56%, rgba(120,127,134,.36), transparent 66%)}
+  /* nearest: hugs the floor of the viewport, the way real ground mist does */
+  .m-plane.p4 > i{animation:mdrift-b 40s ease-in-out infinite alternate;
+    background:radial-gradient(ellipse 70% 20% at 50% 96%, rgba(178,184,190,.6), transparent 66%)}
+
+  @keyframes mdrift-a{from{transform:translateX(-4%)}to{transform:translateX(4%)}}
+  @keyframes mdrift-b{from{transform:translateX(3.5%)}to{transform:translateX(-4.5%)}}
+
+  @media (prefers-reduced-motion:reduce){
+    .m-plane > i{animation:none}
+    .m-plane{transform:translateZ(var(--z)) scale(var(--s))}
+  }
 </style>
 </head>
 <body>
+
+  <!-- Volumetric mist: fixed overlay, purely decorative, never interactive. -->
+  <div class="mist3d" aria-hidden="true">
+    <div class="m-plane p1"><i></i></div>
+    <div class="m-plane p2"><i></i></div>
+    <div class="m-plane p3"><i></i></div>
+    <div class="m-plane p4"><i></i></div>
+  </div>
 
   <!-- ============ HERO ============ -->
   <header class="hero">
@@ -154,8 +324,48 @@
     <div class="ground-mist"></div>
 
     <div class="hero-inner">
-      <div class="cover">
-        <img src="cover2.png" alt="From the Mist book cover — three teenagers face a towering creature rising from a foggy forest">
+      <!-- 3D book. Drag / arrow-keys to spin. Degrades to the flat cover when
+           preserve-3d is unsupported or the reader prefers reduced motion. -->
+      <div class="book3d" id="book3d" tabindex="0" role="img"
+           aria-label="From the Mist, a 3D book cover. Front shows three teenagers facing a towering creature rising from a foggy forest. Press Enter or the arrow keys to turn the book and read the back cover.">
+        <div class="book" id="book">
+
+          <div class="face front">
+            <img src="cover2.png" alt="" draggable="false">
+          </div>
+
+          <div class="face spine">
+            <span class="spine-title">From the Mist</span>
+            <img class="spine-seal" src="seal.png" alt="" draggable="false">
+            <span class="spine-author">Manny Henri</span>
+          </div>
+
+          <div class="face back">
+            <p class="bc-kicker">The Ethereal Files &middot; Book One</p>
+            <p class="bc-quote">&ldquo;Come and collect your treat.&rdquo;</p>
+            <div class="bc-body">
+              <p>In Bromwich, Louisiana, the dead go trick-or-treating too.</p>
+              <p>One Halloween night in 1985, a green fog rolls in&mdash;and it takes everyone it touches. Fifteen-year-old Kristy Lancaster has until dawn to find her brother inside it.</p>
+              <p>What waits in the mist has been waiting a long time. It has been patient since Manchester, 1812. It knows her name.</p>
+            </div>
+            <img class="bc-seal" src="seal.png" alt="" draggable="false">
+            <div class="bc-foot">
+              <p class="bc-pub">Manny Henri<br>Horror &middot; Fiction<br>US $XX.XX</p>
+              <div class="bc-barcode" aria-hidden="true">
+                <div class="bc-bars"></div>
+                <div class="bc-isbn">978-X-XXXXX-XXX-X</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="face edge"></div>
+          <div class="face top"></div>
+          <div class="face bottom"></div>
+        </div>
+
+        <div class="book-shadow"></div>
+        <p class="book-hint">Hover &middot; drag &middot; click to flip</p>
+        <img class="book-flat" src="cover2.png" alt="From the Mist book cover — three teenagers face a towering creature rising from a foggy forest">
       </div>
 
       <div class="hero-text">
@@ -266,6 +476,136 @@
       s.onerror = function(){ showThanks(); };  // never trap the reader on failure
       document.body.appendChild(s);
     });
+  })();
+
+  /* ---------- 3D book: hover to tilt, drag to spin, click to flip ----------
+     One rAF loop owns the transform. Everything else only moves a *target*;
+     the loop eases the rendered angle toward it. Hover, drag, flip and idle
+     each used to write --ry directly, and they fought each other. */
+  (function(){
+    var scene = document.getElementById('book3d');
+    var hero  = document.querySelector('.hero');
+    if (!scene || !hero || !window.CSS || !CSS.supports) return;
+    if (!CSS.supports('transform-style','preserve-3d')) return;
+    if (window.matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+
+    var REST_Y = 26, REST_X = 5;
+    var HOVER_YAW = 20, HOVER_PITCH = 10;    // max degrees the cursor can pull
+    var EASE = 0.12;
+
+    var baseY = REST_Y;                      // settled angle; a flip moves this 180
+    var curY  = REST_Y, curX = REST_X;       // what is actually rendered
+    var hoverY = 0, hoverX = 0, influence = 0;
+    var sway = 0, swayGain = 1;
+    var dragging = false, lastX = 0, lastY = 0, travel = 0;
+
+    function clampPitch(v){ return Math.max(-28, Math.min(28, v)); }
+
+    // Hover. Measure against the scene box, which never moves, not the faces,
+    // which do. Reading a moving element's rect to decide how to move it is how
+    // you get jitter — and pointerenter/leave on a rotating body oscillates.
+    hero.addEventListener('pointermove', function(e){
+      if (e.pointerType === 'touch' || dragging) return;   // touch has no hover
+      var r  = scene.getBoundingClientRect();
+      var dx = (e.clientX - (r.left + r.width  / 2)) / (r.width  / 2);
+      var dy = (e.clientY - (r.top  + r.height / 2)) / (r.height / 2);
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      influence = Math.max(0, Math.min(1, (2.2 - dist) / 1.2));  // 1 over the book, 0 by ~2.2 radii
+      hoverY =  dx * HOVER_YAW;
+      hoverX = -dy * HOVER_PITCH;
+    });
+    hero.addEventListener('pointerleave', function(){ influence = 0; });
+
+    function frame(){
+      var targetX;
+      if (dragging){
+        curY = baseY;                        // drag is 1:1 with the cursor
+      } else {
+        sway += 0.0045;
+        var idleY = Math.sin(sway) * 7 * swayGain;
+        var idleX = Math.cos(sway * 0.6) * 2 * swayGain;
+        var targetY = baseY + hoverY * influence + idleY * (1 - influence);
+        targetX = REST_X + hoverX * influence + idleX * (1 - influence);
+        curY += (targetY - curY) * EASE;
+        curX += (clampPitch(targetX) - curX) * EASE;
+      }
+      scene.style.setProperty('--ry', curY.toFixed(2) + 'deg');
+      scene.style.setProperty('--rx', curX.toFixed(2) + 'deg');
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    function firstTouch(){
+      if (swayGain){ swayGain = 0; scene.classList.add('touched'); }
+    }
+
+    scene.addEventListener('pointerdown', function(e){
+      dragging = true; travel = 0; firstTouch();
+      lastX = e.clientX; lastY = e.clientY;
+      scene.classList.add('dragging');
+      // Throws on an inactive pointer id (Safari, synthetic events). Capture is
+      // a nicety — losing it must not take the drag handler down with it.
+      try { scene.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+
+    scene.addEventListener('pointermove', function(e){
+      if (!dragging) return;
+      var dx = e.clientX - lastX, dy = e.clientY - lastY;
+      travel += Math.abs(dx) + Math.abs(dy);
+      baseY += dx * 0.55;
+      curX   = clampPitch(curX - dy * 0.25);
+      lastX  = e.clientX; lastY = e.clientY;
+    });
+
+    function endDrag(e){
+      if (!dragging) return;
+      dragging = false;
+      scene.classList.remove('dragging');
+      try {
+        if (e.pointerId != null && scene.hasPointerCapture(e.pointerId)){
+          scene.releasePointerCapture(e.pointerId);
+        }
+      } catch (err) {}
+      // A press that never travelled is a click: flip it. Otherwise settle onto
+      // whichever readable face we ended up nearest.
+      if (travel < 6) baseY += 180;
+      else baseY = REST_Y + Math.round((baseY - REST_Y) / 180) * 180;
+    }
+    scene.addEventListener('pointerup', endDrag);
+    scene.addEventListener('pointercancel', endDrag);
+    // Belt and braces against the native image drag: CSS user-drag is WebKit-only,
+    // so Firefox needs the attribute and this guard to stop the ghost image.
+    scene.addEventListener('dragstart', function(e){ e.preventDefault(); });
+
+    scene.addEventListener('keydown', function(e){
+      var step;
+      if (e.key === 'ArrowLeft') step = -180;
+      else if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') step = 180;
+      else return;
+      e.preventDefault();
+      firstTouch();
+      baseY += step;
+    });
+  })();
+  /* ---------- Volumetric mist: depth parallax on scroll ----------
+     No rAF throttle: the browser already coalesces scroll events to one per
+     frame, the work here is a single custom-property write, and rAF adds a
+     failure mode (throttled frames leave --p stale) for no gain. */
+  (function(){
+    var mist = document.querySelector('.mist3d');
+    if (!mist) return;
+    if (window.matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    var last = -1;
+    function update(){
+      var max = document.documentElement.scrollHeight - window.innerHeight;
+      var p = max > 0 ? window.scrollY / max : 0;
+      if (Math.abs(p - last) < 0.0005) return;   // skip no-op style recalcs
+      last = p;
+      mist.style.setProperty('--p', p.toFixed(4));
+    }
+    window.addEventListener('scroll', update, {passive:true});
+    window.addEventListener('resize', update, {passive:true});
+    update();
   })();
 </script>
 </body>
