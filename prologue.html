@@ -118,6 +118,11 @@
   footer{padding:clamp(28px,5vw,44px) 6vw;text-align:center;background:var(--ink);
     border-top:1px solid rgba(236,231,221,.08)}
   .copyright{font-family:'Special Elite',monospace;font-size:.72rem;color:#5c584f;letter-spacing:.08em}
+  footer .follow{display:inline-block;margin-bottom:1rem;font-family:'Special Elite',monospace;
+    font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
+    text-decoration:none;border:1px solid rgba(161,156,147,.35);border-radius:3px;
+    padding:.5rem 1rem;transition:color .2s,border-color .2s}
+  footer .follow:hover{color:var(--blood);border-color:var(--blood)}
   /* ---------- VOLUMETRIC MIST (3D) ----------
      An overlay, not a backdrop. .p-end / footer / .blurb paint opaque
      backgrounds, so mist sitting *behind* content would simply vanish there.
@@ -282,6 +287,7 @@
   </section>
 
   <footer>
+    <a class="follow" href="https://www.instagram.com/mannyhenri/" target="_blank" rel="me noopener" aria-label="Follow Manny Henri on Instagram">Follow on Instagram</a>
     <p class="copyright">&copy; 2026 Manny Henri &middot; From the Mist</p>
   </footer>
 
