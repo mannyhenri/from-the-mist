@@ -257,6 +257,13 @@
     .hero-inner{flex-direction:column;text-align:center}
     .hook{margin-left:auto;margin-right:auto}
     .signup{justify-content:center}
+    /* Mobile 3D book: smaller + less tilt (JS lowers REST_Y too) so the
+       perspective projection stays inside the viewport — at 26deg the near
+       edge shot past x=0 and got clipped by .hero overflow:hidden. The
+       margin-bottom reserves room for the "drag" hint, which was landing on
+       top of the kicker in the stacked column layout. */
+    .book3d{--bw:min(230px,58vw);--ry:15deg;margin-bottom:3.4rem}
+    .book-hint{bottom:-2rem}
   }
   /* ---------- VOLUMETRIC MIST (3D) ----------
      An overlay, not a backdrop. .p-end / footer / .blurb paint opaque
@@ -489,7 +496,8 @@
     if (!CSS.supports('transform-style','preserve-3d')) return;
     if (window.matchMedia('(prefers-reduced-motion:reduce)').matches) return;
 
-    var REST_Y = 26, REST_X = 5;
+    // Flatter rest angle on phones: less yaw = less sideways projection to clip.
+    var REST_Y = window.matchMedia('(max-width:760px)').matches ? 15 : 26, REST_X = 5;
     var HOVER_YAW = 20, HOVER_PITCH = 10;    // max degrees the cursor can pull
     var EASE = 0.12;
 
